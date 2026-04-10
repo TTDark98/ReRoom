@@ -1,0 +1,36 @@
+3D Room Reconstruction - Project Architecture Roadmap
+=====================================================
+
+Phase 1: The Input (Single Image Approach)
+-------------------------------------------
+We will use a single image entry rather than multiple images or video. 
+- Rationale: A single image allows us to perform "Semantic Reconstruction" (identifying separate objects and their spatial coordinates) rather than photogrammetry (which produces a fused, uneditable mesh).
+- Goal: Pass the user's uploaded image to an AI vision model to deduce the floor plan dimensions and identify all the furniture elements populated within it.
+
+Phase 2: The Brain (Ollama + Local Vision Model)
+-------------------------------------------
+We will run an open-source vision-language model (e.g., LLaVA, Qwen-VL) locally using Ollama.
+- Process: The backend sends the user's image to the local Ollama API.
+- Prompting Strategy: We structurally prompt the AI to return a rigid JSON object containing the overarching room dimensions and a list of detected objects.
+- Expected Output: A JSON payload containing:
+  `room: { width: X, depth: Y }`
+  `objects: [ { label: "sofa", style: "modern", position: [X,Y,Z] } ]`
+
+Phase 3: The Asset Library (Poly Pizza Integration)
+-------------------------------------------
+To visually reconstruct the room, we need real 3D assets to substitute the detected items.
+- Process: Parse the AI's JSON output and interface with the Poly.pizza database (a library of low-poly, fast-loading 3D models).
+- Execution: For each item detected (e.g., "wooden coffee table"), search and retrieve the corresponding `.glb` or `.gltf` model URL.
+
+Phase 4: The Canvas (Three.js Web Viewer & Editor)
+-------------------------------------------
+The browser-based frontend core that renders the logic into a visually editable physical space.
+- Room Generation: Utilize Three.js primitive geometries (Planes) to dynamically build flat floors and walls based on the AI's room dimensions schema.
+- Model Population: Import the fetched Poly Pizza `.glb` files into the 3D scene, placing them precisely at the spatial coordinates outputted by Ollama.
+- Editability: Wrap all spawned furniture items with Three.js `TransformControls`. This unlocks the requirement for an "editable 3D model in the web," allowing users to explicitly click, slide, rotate, and swap the generated furniture.
+
+Immediate Next Steps (Phase 4 First):
+-------------------------------------------
+1. Build a barebones Three.js testing canvas in the browser.
+2. Implement `TransformControls` and verify we can programmatically drop and edit a hardcoded dummy `.glb` model.
+3. Once the 3D physics/editing interface works cleanly, write the backend Ollama processing script to start replacing the hardcoded data with dynamic AI vision data.
